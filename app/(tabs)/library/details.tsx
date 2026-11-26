@@ -22,8 +22,10 @@ type Params = {
 const Details = () => {
   const { height } = rn.useWindowDimensions();
   const { artist, genre } = useLocalSearchParams<Params>();
-  const { allMusics } = useMainContext();
+  const { allMusics, primaryColor } = useMainContext();
   const { customTheme } = useTheme();
+
+  customTheme.primaryColor = primaryColor;
   const styles = getStyles(customTheme);
   const { setQueue, play, queue, currentIndex } = usePlayerStore();
   const optionsRef = useRef<any>(null);

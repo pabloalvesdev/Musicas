@@ -5,7 +5,7 @@ export interface IMusic {
   artist: string;
   album: string;
   genre: string;
-  isFavorite?: boolean;
+  isFavorite: number;
   duration: number;
   img?: string;
 }

@@ -1,4 +1,5 @@
 import { IMusic } from "@/interfaces";
+import { toggleFavorite } from "@/services/files";
 import {
   pauseAudio,
   playAudio,
@@ -21,6 +22,7 @@ interface PlayerState {
   previousSong: () => void;
   setQueue: (songs: IMusic[]) => void;
   seek: (seconds: number) => void;
+  favoriteSong: (song: IMusic) => void;
 }
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
@@ -101,5 +103,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   // Salta para um ponto da música (Seek)
   seek: (seconds: number) => {
     seekAudio(seconds);
+  },
+
+  // Marca / Desmarca favorito
+  favoriteSong: (song: IMusic) => {
+    toggleFavorite(song);
   },
 }));

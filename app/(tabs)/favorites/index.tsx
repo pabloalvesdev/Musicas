@@ -23,7 +23,7 @@ function Favorites() {
   const [showModal, setShowModal] = useState(false);
 
   const checkedAsFavorite = useMemo(
-    () => allMusics.filter((m) => m.isFavorite === true),
+    () => allMusics.filter((m) => m.isFavorite === 1),
     [allMusics],
   );
 

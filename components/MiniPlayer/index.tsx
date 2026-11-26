@@ -17,7 +17,7 @@ import Text from "../Text";
 export default function MiniPlayer() {
   const router = useRouter();
   const { customTheme } = useTheme();
-  const { autoPlay } = useMainContext();
+  const { autoPlay, primaryColor } = useMainContext();
 
   const {
     currentSong,
@@ -91,7 +91,7 @@ export default function MiniPlayer() {
             styles.progressBarFill,
             {
               width: `${progressPercent}%`,
-              backgroundColor: customTheme.primaryColor,
+              backgroundColor: primaryColor,
             },
           ]}
         />

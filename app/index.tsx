@@ -20,7 +20,7 @@ export default function Index() {
     setLoad(false);
   };
   const getStorage = () => {
-    console.log("aa", getUserPreferences());
+    console.log("userPreferences", getUserPreferences());
   };
   useEffect(() => {
     getStorage();

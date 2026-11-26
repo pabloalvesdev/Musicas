@@ -5,7 +5,7 @@ import { getAudioPlayerInstance, seekAudio } from "@/services/player";
 import { usePlayerStore } from "@/stores/playerStore";
 import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 
 const formatTime = (seconds: number) => {
@@ -16,7 +16,8 @@ const formatTime = (seconds: number) => {
 };
 
 export default function PlayerScreen() {
-  const { primaryColor, autoPlay } = useMainContext();
+  const { primaryColor, autoPlay, refreshAllMusics, allMusics } =
+    useMainContext();
   const router = useRouter();
   const { customTheme } = useTheme();
 
@@ -29,13 +30,35 @@ export default function PlayerScreen() {
     resume,
     nextSong,
     previousSong,
+    favoriteSong,
   } = usePlayerStore();
 
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [block, setBlock] = useState(false);
+
+  const currentSongRef = useMemo(
+    () => allMusics.find((m) => m.id === currentSong?.id) || null,
+    [currentSong, allMusics],
+  );
+
+  const isFavorite = useMemo(
+    () => currentSongRef?.isFavorite === 1,
+    [currentSongRef],
+  );
 
   const replay10Sec = () => seekAudio(currentTime - 10);
   const forward10Sec = () => seekAudio(currentTime + 10);
+  const toogleFavorite = async () => {
+    setBlock(true);
+    if (currentSongRef) {
+      favoriteSong(currentSongRef);
+      await refreshAllMusics();
+      console.log(currentSongRef);
+    }
+    setBlock(false);
+    // dar um jeito aqui de mexer na coluna de favorito da musica
+  };
 
   useEffect(() => {
     const player = getAudioPlayerInstance();
@@ -68,7 +91,7 @@ export default function PlayerScreen() {
     };
   }, [currentSong]);
 
-  if (!currentSong) {
+  if (!currentSongRef) {
     return (
       <View
         style={[
@@ -86,9 +109,9 @@ export default function PlayerScreen() {
             color={customTheme.colors.textPrimary}
           />
         </TouchableOpacity>
-        {/* <Text style={{ color: customTheme.colors.textSecondary }}>
+        <MyText size="md" color="secondary">
           Nenhuma música tocando
-        </Text> */}
+        </MyText>
       </View>
     );
   }
@@ -127,9 +150,9 @@ export default function PlayerScreen() {
           { backgroundColor: customTheme.colors.bgDark },
         ]}
       >
-        {currentSong.img !== undefined ? (
+        {currentSongRef.img !== undefined ? (
           <Image
-            source={{ uri: currentSong.img }}
+            source={{ uri: currentSongRef.img }}
             style={{ width: "100%", height: "100%", borderRadius: 20 }}
           />
         ) : (
@@ -141,18 +164,20 @@ export default function PlayerScreen() {
       <View style={styles.infoContainer}>
         <View style={{ flex: 1, marginRight: customTheme.spacing.md }}>
           <MyText size="lg" bold marquee>
-            {currentSong.title}
+            {currentSongRef.title}
           </MyText>
           <MyText size="sm" color="secondary">
-            {currentSong.artist}
+            {currentSongRef.artist}
           </MyText>
         </View>
         <View>
-          <TouchableOpacity>
+          <TouchableOpacity disabled={block} onPress={toogleFavorite}>
             <MaterialIcons
-              color={customTheme.colors.textDisabled}
+              color={
+                isFavorite ? primaryColor : customTheme.colors.textDisabled
+              }
               size={customTheme.iconSizes.lg}
-              name={"favorite-outline"}
+              name={`favorite${!isFavorite ? "-outline" : ""}`}
             />
           </TouchableOpacity>
         </View>

@@ -200,3 +200,11 @@ export const deleteToPlaylistFromDB = async (
     [songId, playlistId],
   );
 };
+
+export const toggleFavoriteToDB = async (songId: string, value: number) => {
+  const result = await db.runAsync(
+    "UPDATE songs SET isFavorite = ? WHERE id = ?;",
+    [value, songId],
+  );
+  console.log(result);
+};

@@ -1,6 +1,11 @@
 import { IMusic } from "@/interfaces";
 import { AudioMetadata } from "@/modules/audio-metadata";
-import { getSongsFromDB, initDatabase, saveSongsToDB } from "@/services/db";
+import {
+  getSongsFromDB,
+  initDatabase,
+  saveSongsToDB,
+  toggleFavoriteToDB,
+} from "@/services/db";
 import * as FileSystem from "expo-file-system/legacy"; // SDK 54+; antes: "expo-file-system"
 import {
   AssetField,
@@ -129,6 +134,15 @@ export async function syncLocalSongsWithDB(): Promise<IMusic[]> {
   } catch (error) {
     console.error("❌ Erro ao sincronizar acervo:", error);
     return [];
+  }
+}
+
+export async function toggleFavorite(song: IMusic) {
+  try {
+    await initDatabase();
+    await toggleFavoriteToDB(song.id, song.isFavorite ? 0 : 1);
+  } catch (error) {
+    console.error("❌ Erro ao buscar músicas do SQLite:", error);
   }
 }
 
