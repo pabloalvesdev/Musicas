@@ -40,7 +40,7 @@ function Favorites() {
     <>
       <CreatePlaylistModal visible={showModal} setVisible={setShowModal} />
       <Wrapper>
-        <Section
+        {/* <Section
           header={{
             title: "Mais Tocadas",
             inside: true,
@@ -48,11 +48,10 @@ function Favorites() {
           isContained
         >
           <List
-            horizontal
             data={mostPlayed}
             listItem={(li) => <MusicItem item={li.item} />}
           />
-        </Section>
+        </Section> */}
 
         <Section
           height={cardHeight}
@@ -63,7 +62,6 @@ function Favorites() {
           isContained
         >
           <List
-            horizontal
             data={checkedAsFavorite}
             listItem={(li) => <MusicItem item={li.item} />}
           />
