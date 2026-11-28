@@ -1,8 +1,10 @@
 import { IMusic } from "@/interfaces";
 import { toggleFavorite } from "@/services/files";
 import {
+  nextAudio,
   pauseAudio,
   playAudio,
+  previousAudio,
   resumeAudio,
   seekAudio,
 } from "@/services/player";
@@ -43,7 +45,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     });
 
     // Chama o áudio nativo no player.ts
-    playAudio(song);
+    playAudio(song, queue);
   },
 
   // Pausa a reprodução
@@ -58,43 +60,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     set({ isPlaying: true });
   },
 
-  // Avança para a próxima música da fila
   nextSong: () => {
-    const { queue, currentIndex } = get();
-    if (queue.length === 0) return;
-
-    const nextIndex = (currentIndex + 1) % queue.length; // Loop circular na fila
-    const nextSongItem = queue[nextIndex];
-
-    if (nextSongItem) {
-      set({
-        currentSong: nextSongItem,
-        currentIndex: nextIndex,
-        isPlaying: true,
-      });
-      playAudio(nextSongItem);
-    }
+    if (get().queue.length === 0) return;
+    nextAudio(); // o currentSong/currentIndex são atualizados pelo hook de sincronização
   },
 
-  // Volta para a música anterior da fila
   previousSong: () => {
-    const { queue, currentIndex } = get();
-    if (queue.length === 0) return;
-
-    const prevIndex =
-      currentIndex - 1 < 0 ? queue.length - 1 : currentIndex - 1;
-    const prevSongItem = queue[prevIndex];
-
-    if (prevSongItem) {
-      set({
-        currentSong: prevSongItem,
-        currentIndex: prevIndex,
-        isPlaying: true,
-      });
-      playAudio(prevSongItem);
-    }
+    if (get().queue.length === 0) return;
+    previousAudio();
   },
-
   // Define a lista/fila atual
   setQueue: (songs: IMusic[]) => {
     set({ queue: songs });

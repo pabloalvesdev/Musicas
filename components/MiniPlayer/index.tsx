@@ -1,10 +1,9 @@
 import { useMainContext } from "@/context/MainContext";
 import { useTheme } from "@/hooks";
-import { getAudioPlayerInstance } from "@/services/player";
 import { usePlayerStore } from "@/stores/playerStore";
 import { Feather } from "@expo/vector-icons";
+import { useProgress } from "@rntp/player";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
 import {
   Image,
   Pressable,
@@ -29,43 +28,12 @@ export default function MiniPlayer() {
     nextSong,
   } = usePlayerStore();
 
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-
-  // Escuta o progresso de tempo real
-  useEffect(() => {
-    if (!currentSong) return;
-
-    const player = getAudioPlayerInstance();
-
-    const subscription = player.addListener(
-      "playbackStatusUpdate",
-      (status) => {
-        if (status) {
-          const current = status.currentTime ?? (status as any).position ?? 0;
-          const total = status.duration ?? currentSong?.duration ?? 0;
-
-          setCurrentTime(current);
-          setDuration(total);
-
-          if (
-            status.didJustFinish &&
-            autoPlay &&
-            !(currentIndex + 1 >= queue.length) // NÃO é a ultima
-          )
-            nextSong();
-        }
-      },
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, [currentSong]);
+  const { position, duration: nativeDuration } = useProgress();
+  const duration =
+    nativeDuration || (currentSong?.duration ? currentSong.duration / 1000 : 0);
 
   const progressPercent =
-    currentSong && duration > 0 ? (currentTime / duration) * 100 : 0;
-
+    currentSong && duration > 0 ? (position / duration) * 100 : 0;
   const handleContainerPress = () => {
     // Só navega para o player expandido se houver uma música selecionada
     if (currentSong) {

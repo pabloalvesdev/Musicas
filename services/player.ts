@@ -1,76 +1,77 @@
-import { IMusic } from "@/interfaces";
-import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
+import type { IMusic } from "@/interfaces";
+import TrackPlayer, { PlayerCommand, RepeatMode } from "@rntp/player";
 
-// Instância única mantida na memória
-const player = createAudioPlayer();
+let setupPromise: Promise<void> | null = null;
 
-let audioModeReady = false;
-
-async function ensureAudioMode() {
-  if (audioModeReady) return;
-  await setAudioModeAsync({
-    playsInSilentMode: true,
-    shouldPlayInBackground: true,
-    interruptionMode: "doNotMix",
-  });
-  audioModeReady = true;
+// Idempotente: pode chamar quantas vezes quiser, só roda uma.
+export function setupPlayer() {
+  if (!setupPromise) {
+    setupPromise = (async () => {
+      await TrackPlayer.setupPlayer({ contentType: "music" });
+      TrackPlayer.setCommands({
+        capabilities: [
+          PlayerCommand.PlayPause,
+          PlayerCommand.Next,
+          PlayerCommand.Previous,
+        ],
+        backwardInterval: 15,
+        forwardInterval: 15,
+      });
+      TrackPlayer.setRepeatMode(RepeatMode.All); // 👈 loop circular na fila, como o seu store fazia
+    })().catch((e) => {
+      setupPromise = null;
+      console.error("Erro no setupPlayer:", e);
+    });
+  }
+  return setupPromise;
 }
 
-export async function playAudio(obj: IMusic) {
+function toMediaItem(m: IMusic) {
+  return {
+    mediaId: m.id,
+    url: m.url,
+    title: m.title || "Tocando música",
+    artist: m.artist || "Música local",
+    albumTitle: m.album,
+    artworkUrl: m.img || undefined,
+    duration: m.duration ? m.duration / 1000 : undefined, // segundos; confirme se o seu é ms
+  };
+}
+
+export async function playAudio(obj: IMusic, queue: IMusic[] = [obj]) {
   try {
-    await ensureAudioMode();
+    await setupPlayer();
+    const list = queue.some((m) => m.id === obj.id) ? queue : [obj];
+    const index = list.findIndex((m) => m.id === obj.id);
 
-    player.replace(obj.url);
-    player.play();
-
-    // Cria/atualiza a notificação de mídia nativa (MediaStyle)
-    player.setActiveForLockScreen(
-      true,
-      {
-        title: obj.title || "Tocando música",
-        artist: obj.artist || "Música local",
-        albumTitle: obj.album, // opcional
-        artworkUrl: obj.img, // opcional: URL da capa
-      },
-      {
-        showSeekBackward: true,
-        showSeekForward: true,
-      },
-    );
+    TrackPlayer.setMediaItems(list.map(toMediaItem), index);
+    TrackPlayer.play();
   } catch (error) {
     console.error("Erro ao iniciar reprodução:", error);
   }
 }
 
-/**
- * Retoma a reprodução da música atual que estava pausada.
- */
 export function resumeAudio() {
-  if (!player.playing) {
-    player.play();
-  }
+  TrackPlayer.play();
 }
 
-/**
- * Pausa a reprodução atual.
- */
 export function pauseAudio() {
-  if (player.playing) player.pause();
+  TrackPlayer.pause();
 }
 
-/**
- * Altera a posição da música (em segundos).
- */
 export function seekAudio(seconds: number) {
-  player.seekTo(seconds);
+  TrackPlayer.seekTo(seconds);
 }
 
-/** Remove a notificação e os controles da tela de bloqueio. */
+export function nextAudio() {
+  TrackPlayer.skipToNext(); // 👈 novo
+}
+
+export function previousAudio() {
+  TrackPlayer.skipToPrevious(); // 👈 novo
+}
+
 export function stopAudio() {
-  player.pause();
-  player.clearLockScreenControls();
-}
-
-export function getAudioPlayerInstance() {
-  return player;
+  TrackPlayer.stop();
+  TrackPlayer.clear();
 }

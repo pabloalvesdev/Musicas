@@ -1,11 +1,12 @@
 import { Text as MyText } from "@/components";
 import { useMainContext } from "@/context/MainContext";
 import { useTheme } from "@/hooks";
-import { getAudioPlayerInstance, seekAudio } from "@/services/player";
+import { seekAudio } from "@/services/player";
 import { usePlayerStore } from "@/stores/playerStore";
 import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { useProgress } from "@rntp/player";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 
 const formatTime = (seconds: number) => {
@@ -25,16 +26,15 @@ export default function PlayerScreen() {
     currentSong,
     isPlaying,
     pause,
-    currentIndex,
-    queue,
     resume,
     nextSong,
     previousSong,
     favoriteSong,
   } = usePlayerStore();
 
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const { position: currentTime, duration: nativeDuration } = useProgress(); // 👈 tempo vem do player nativo, em segundos
+  const duration =
+    nativeDuration || (currentSong?.duration ? currentSong.duration / 1000 : 0);
   const [block, setBlock] = useState(false);
 
   const currentSongRef = useMemo(
@@ -47,8 +47,9 @@ export default function PlayerScreen() {
     [currentSongRef],
   );
 
-  const replay10Sec = () => seekAudio(currentTime - 10);
+  const replay10Sec = () => seekAudio(Math.max(0, currentTime - 10));
   const forward10Sec = () => seekAudio(currentTime + 10);
+
   const toogleFavorite = async () => {
     setBlock(true);
     if (currentSongRef) {
@@ -59,37 +60,6 @@ export default function PlayerScreen() {
     setBlock(false);
     // dar um jeito aqui de mexer na coluna de favorito da musica
   };
-
-  useEffect(() => {
-    const player = getAudioPlayerInstance();
-
-    // O evento correto do expo-audio é "playbackStatusUpdate"
-    const subscription = player.addListener(
-      "playbackStatusUpdate",
-      (status) => {
-        // Garante que o status tem as propriedades antes de atualizar
-        if (status) {
-          // expo-audio fornece currentTime e duration em segundos (ou status.position)
-          const current = status.currentTime ?? (status as any).position ?? 0;
-          const total = status.duration ?? currentSong?.duration ?? 0;
-
-          setCurrentTime(current);
-          setDuration(total);
-
-          if (
-            status.didJustFinish &&
-            autoPlay &&
-            !(currentIndex + 1 >= queue.length) // NÃO é a ultima
-          )
-            nextSong();
-        }
-      },
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, [currentSong]);
 
   if (!currentSongRef) {
     return (
