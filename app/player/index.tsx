@@ -6,8 +6,14 @@ import { usePlayerStore } from "@/stores/playerStore";
 import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useProgress } from "@rntp/player";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Image,
+  PanResponder,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const formatTime = (seconds: number) => {
   if (!seconds || isNaN(seconds)) return "00:00";
@@ -36,6 +42,81 @@ export default function PlayerScreen() {
   const duration =
     nativeDuration || (currentSong?.duration ? currentSong.duration / 1000 : 0);
   const [block, setBlock] = useState(false);
+
+  const barWidth = useRef(0);
+  const durationRef = useRef(0);
+  durationRef.current = duration;
+
+  const startX = useRef(0);
+  const draggingRef = useRef(false);
+  const settlingRef = useRef(false); // 👈 novo: soltou e está esperando o player confirmar
+  const dragTimeRef = useRef<number | null>(null);
+  const [dragTime, setDragTime] = useState<number | null>(null);
+
+  const xToSeconds = (x: number) => {
+    const w = barWidth.current;
+    if (w <= 0 || durationRef.current <= 0) return 0;
+    return (Math.min(Math.max(x, 0), w) / w) * durationRef.current;
+  };
+
+  const finishDrag = () => {
+    const t = dragTimeRef.current;
+    draggingRef.current = false;
+    if (t === null) return;
+
+    // não deixa pular para o último instante exato (pode disparar a troca de música)
+    const safe = Math.min(t, Math.max(0, durationRef.current - 1));
+
+    seekAudio(safe);
+    dragTimeRef.current = safe;
+    setDragTime(safe);
+    settlingRef.current = true;
+
+    // plano B: se o player nunca confirmar, solta a barra depois de 1,5 s
+    setTimeout(() => {
+      if (settlingRef.current) {
+        settlingRef.current = false;
+        dragTimeRef.current = null;
+        setDragTime(null);
+      }
+    }, 1500);
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+
+      onPanResponderGrant: (e) => {
+        settlingRef.current = false; // 👈 novo: cancela a espera se já começou outro arrasto
+        draggingRef.current = true;
+        startX.current = e.nativeEvent.locationX; // 👈 onde o dedo encostou (clique)
+        const t = xToSeconds(startX.current);
+        dragTimeRef.current = t;
+        setDragTime(t);
+      },
+      onPanResponderMove: (_, g) => {
+        const t = xToSeconds(startX.current + g.dx); // 👈 arrasto
+        dragTimeRef.current = t;
+        setDragTime(t);
+      },
+      onPanResponderRelease: finishDrag,
+      onPanResponderTerminate: finishDrag,
+    }),
+  ).current;
+
+  const shownTime = dragTime ?? currentTime; // 👈 o que a UI mostra
+
+  useEffect(() => {
+    if (!settlingRef.current || dragTimeRef.current === null) return;
+
+    if (Math.abs(currentTime - dragTimeRef.current) < 1.5) {
+      settlingRef.current = false;
+      dragTimeRef.current = null;
+      setDragTime(null);
+    }
+  }, [currentTime]);
 
   const currentSongRef = useMemo(
     () => allMusics.find((m) => m.id === currentSong?.id) || null,
@@ -86,8 +167,7 @@ export default function PlayerScreen() {
     );
   }
 
-  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-
+  const progressPercent = duration > 0 ? (shownTime / duration) * 100 : 0;
   return (
     <View
       style={[
@@ -156,17 +236,34 @@ export default function PlayerScreen() {
       {/* Barra de Progresso */}
       <View style={styles.progressSection}>
         <View
-          style={[
-            styles.progressBarBg,
-            { backgroundColor: "rgba(255,255,255,0.1)" },
-          ]}
+          style={styles.progressTouch}
+          onLayout={(e) => (barWidth.current = e.nativeEvent.layout.width)}
+          {...panResponder.panHandlers}
         >
           <View
+            pointerEvents="none"
             style={[
-              styles.progressBarFill,
+              styles.progressBarBg,
+              { backgroundColor: "rgba(255,255,255,0.1)" },
+            ]}
+          >
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${progressPercent}%`, backgroundColor: primaryColor },
+              ]}
+            />
+          </View>
+
+          {/* Bolinha do seek */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.thumb,
               {
-                width: `${progressPercent}%`,
+                left: `${progressPercent}%`,
                 backgroundColor: primaryColor,
+                transform: [{ scale: dragTime !== null ? 1.4 : 1 }],
               },
             ]}
           />
@@ -174,7 +271,7 @@ export default function PlayerScreen() {
 
         <View style={styles.timeRow}>
           <MyText size="xxs" color="secondary">
-            {formatTime(currentTime)}
+            {formatTime(shownTime)}
           </MyText>
           <MyText size="xxs" color="secondary">
             {formatTime(duration)}
@@ -337,5 +434,17 @@ const styles = StyleSheet.create({
     borderRadius: 35,
     justifyContent: "center",
     alignItems: "center",
+  },
+  progressTouch: {
+    height: 28, // 👈 área de toque maior que a barra de 6px
+    justifyContent: "center",
+    width: "100%",
+  },
+  thumb: {
+    position: "absolute",
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginLeft: -7, // centraliza a bolinha no ponto do progresso
   },
 });
