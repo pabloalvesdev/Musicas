@@ -50,6 +50,8 @@ export async function getSavedSongs(): Promise<IMusic[]> {
 
 export async function syncLocalSongsWithDB(): Promise<IMusic[]> {
   try {
+    await initDatabase(); // 👈 garante a tabela antes de gravar
+
     const permission = await requestPermissionsAsync(false, ["audio"]);
 
     if (!permission.granted) {

@@ -16,7 +16,19 @@ function sanitizeText(text?: string): string {
 
 const db = SQLite.openDatabaseSync("library.db");
 
-export const initDatabase = async (): Promise<void> => {
+let initPromise: Promise<void> | null = null;
+
+export const initDatabase = (): Promise<void> => {
+  if (!initPromise) {
+    initPromise = runInit().catch((e) => {
+      initPromise = null; // se falhar, permite tentar de novo
+      throw e;
+    });
+  }
+  return initPromise;
+};
+
+async function runInit(): Promise<void> {
   await db.execAsync(`
     PRAGMA foreign_keys = ON;
 
@@ -73,20 +85,30 @@ export const initDatabase = async (): Promise<void> => {
   } catch (error) {
     // Coluna já existe
   }
-};
+}
 
 export const getSongsFromDB = async (): Promise<IMusic[]> => {
+  await initDatabase();
   return await db.getAllAsync<IMusic>(
     "SELECT * FROM songs ORDER BY title ASC;",
   );
 };
 
 export const saveSongsToDB = async (songs: IMusic[]): Promise<void> => {
-  await db.withTransactionAsync(async () => {
-    await db.execAsync("DELETE FROM songs;");
+  await initDatabase();
 
+  await db.withTransactionAsync(async () => {
     const statement = await db.prepareAsync(
-      "INSERT INTO songs (id, url, title, artist, album, genre, duration, isFavorite, img) VALUES ($id, $url, $title, $artist, $album, $genre, $duration, $isFavorite, $img);",
+      `INSERT INTO songs (id, url, title, artist, album, genre, duration, img)
+       VALUES ($id, $url, $title, $artist, $album, $genre, $duration, $img)
+       ON CONFLICT(id) DO UPDATE SET
+         url = excluded.url,
+         title = excluded.title,
+         artist = excluded.artist,
+         album = excluded.album,
+         genre = excluded.genre,
+         duration = excluded.duration,
+         img = excluded.img;`,
     );
 
     try {
@@ -99,17 +121,27 @@ export const saveSongsToDB = async (songs: IMusic[]): Promise<void> => {
           $album: sanitizeText(song.album) || "Álbum Desconhecido",
           $genre: sanitizeText(song.genre) || "Desconhecido",
           $duration: song.duration,
-          $isFavorite: song.isFavorite ? 1 : 0,
-          $img: sanitizeText(song.img) || "",
+          $img: song.img || "", // 👈 sem sanitizeText: é um caminho de arquivo
         });
       }
     } finally {
       await statement.finalizeAsync();
     }
+
+    // Remove só as músicas que não existem mais no celular
+    if (songs.length > 0) {
+      const ids = songs.map((s) => s.id);
+      const placeholders = ids.map(() => "?").join(",");
+      await db.runAsync(
+        `DELETE FROM songs WHERE id NOT IN (${placeholders});`,
+        ids,
+      );
+    }
   });
 };
 
 export const getPlaylistsFromDB = async (): Promise<IPlaylist[]> => {
+  await initDatabase();
   const result = await db.getAllAsync<any>(
     `SELECT 
        playlists.id, 
@@ -148,6 +180,8 @@ export const deletePlaylistFromDB = async (id: string) => {
 export const createPlaylistToDB = async (
   payload: IPlaylistCreate,
 ): Promise<IPlaylist> => {
+  await initDatabase();
+
   const newPlaylistId = randomUUID();
   await db.runAsync("INSERT INTO playlists (id, name) VALUES (?, ?)", [
     newPlaylistId,
@@ -185,6 +219,7 @@ export const createPlaylistToDB = async (
 };
 
 export const addToPlaylistToDB = async (songId: string, playlistId: string) => {
+  await initDatabase();
   await db.runAsync(
     "INSERT INTO playlist_songs (song_id, playlist_id) VALUES ($song_id, $playlist_id);",
     [songId, playlistId],
@@ -195,6 +230,7 @@ export const deleteToPlaylistFromDB = async (
   songId: string,
   playlistId: string,
 ) => {
+  await initDatabase();
   await db.runAsync(
     "DELETE FROM playlist_songs WHERE song_id = $song_id AND playlist_id = $playlist_id;",
     [songId, playlistId],
@@ -202,6 +238,7 @@ export const deleteToPlaylistFromDB = async (
 };
 
 export const toggleFavoriteToDB = async (songId: string, value: number) => {
+  await initDatabase();
   const result = await db.runAsync(
     "UPDATE songs SET isFavorite = ? WHERE id = ?;",
     [value, songId],
