@@ -43,9 +43,7 @@
         {
           "photosPermission": "Permita o acesso para carregar suas músicas.",
           "saveTemplate": false,
-          "granularPermissions": [
-            "audio"
-          ]
+          "granularPermissions": ["audio"]
         }
       ],
       [
@@ -56,7 +54,6 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-audio",
       "expo-sqlite"
     ],
     "experiments": {
