@@ -6,7 +6,7 @@ import TrackPlayer, {
 } from "@rntp/player";
 import { useEffect, useRef } from "react";
 
-export function usePlayerSync(autoPlay: boolean) {
+export function usePlayerSync(autoPlay?: boolean) {
   const track = useActiveMediaItem();
   const playing = useIsPlaying();
 

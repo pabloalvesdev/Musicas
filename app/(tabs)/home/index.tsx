@@ -6,10 +6,12 @@ import { useTheme } from "@/hooks";
 import { usePlayerStore } from "@/stores/playerStore";
 import { useEffect, useMemo, useState } from "react";
 import { TouchableOpacity } from "react-native";
+import TopBar from "./TopBar";
 
 function Home() {
   const { customTheme } = useTheme();
   const { allMusics, refreshAllMusics } = useMainContext();
+  const [filteredMusics, setFilteredMusics] = useState(allMusics);
 
   // Pegamos o play e setQueue do seu store do player
   const { play, setQueue } = usePlayerStore();
@@ -32,8 +34,9 @@ function Home() {
 
   return (
     <Wrapper>
+      <TopBar setFilteredMusics={setFilteredMusics} />
       <List
-        data={allMusics}
+        data={filteredMusics}
         listItem={(a: any) => (
           <TouchableOpacity onPress={() => handleSelectSong(a.item)}>
             <MusicItem item={a.item} />

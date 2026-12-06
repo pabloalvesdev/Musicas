@@ -23,7 +23,7 @@ export default function AppTabsLayout() {
         header: (props) => <TabHeader options={props.options} />,
       }}
     >
-      <Tabs.Screen name="home" options={{ title: "Músicas" }} />
+      <Tabs.Screen name="home" options={{ headerShown: false }} />
       <Tabs.Screen name="library" options={{ headerShown: false }} />
       <Tabs.Screen name="favorites" options={{ headerShown: false }} />
       <Tabs.Screen name="settings" options={{ title: "Configurações" }} />
