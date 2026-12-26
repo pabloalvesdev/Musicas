@@ -69,20 +69,20 @@ const getStyles = (baseTheme: ITheme) => {
       flex: 1,
       flexDirection: "row",
       borderRadius: baseTheme.radius.lg,
-      backgroundColor: baseTheme.colors.bgLight,
+      backgroundColor: baseTheme.colors.bgDark,
       paddingInline: baseTheme.spacing.md,
       alignItems: "center",
     },
     searchInput: {
       flex: 1,
-      backgroundColor: baseTheme.colors.bgLight,
+      backgroundColor: baseTheme.colors.bgDark,
       color: baseTheme.colors.textPrimary,
     },
     shuffleButtonContainer: {
       marginLeft: baseTheme.spacing.md,
       borderRadius: baseTheme.radius.lg,
       padding: baseTheme.spacing.md,
-      backgroundColor: baseTheme.colors.bgLight,
+      backgroundColor: baseTheme.colors.bgDark,
     },
   });
 };

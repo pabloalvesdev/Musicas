@@ -1,3 +1,4 @@
+import { useMainContext } from "@/context/MainContext";
 import { usePlayerStore } from "@/stores/playerStore";
 import TrackPlayer, {
   Event,
@@ -6,9 +7,10 @@ import TrackPlayer, {
 } from "@rntp/player";
 import { useEffect, useRef } from "react";
 
-export function usePlayerSync(autoPlay?: boolean) {
+export function usePlayerSync() {
   const track = useActiveMediaItem();
   const playing = useIsPlaying();
+  const { autoPlay } = useMainContext();
 
   const autoPlayRef = useRef(autoPlay);
   const prevIndexRef = useRef<number | null>(null);
@@ -17,7 +19,6 @@ export function usePlayerSync(autoPlay?: boolean) {
   useEffect(() => {
     autoPlayRef.current = autoPlay;
   }, [autoPlay]);
-
   // Música atual mudou (por qualquer motivo): reflete no store
   useEffect(() => {
     if (!track?.mediaId) return;

@@ -1,7 +1,6 @@
 // app/_layout.tsx
 import { StackHeader } from "@/components";
 import PlayerSync from "@/components/PlayerSync";
-import { usePlayerSync } from "@/hooks/usePlayerSync";
 import { setupPlayer } from "@/services/player";
 import { Stack } from "expo-router";
 import { useEffect } from "react";
@@ -11,8 +10,6 @@ import MainProvider from "../context/MainContext";
 LogBox.ignoreLogs(["Text"]);
 
 export default function RootLayout() {
-  usePlayerSync(); // 👈 mantém o store em dia com o player nativo
-
   useEffect(() => {
     setupPlayer(); // 👈 prepara o player uma vez, no início do app
   }, []);
