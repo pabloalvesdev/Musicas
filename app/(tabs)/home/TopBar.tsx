@@ -63,6 +63,7 @@ const getStyles = (baseTheme: ITheme) => {
     container: {
       flexDirection: "row",
       justifyContent: "space-between",
+      marginBottom: baseTheme.spacing.xl,
     },
     searchContainer: {
       flex: 1,
