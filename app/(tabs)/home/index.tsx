@@ -24,7 +24,11 @@ function Home() {
 
   useEffect(() => {
     refreshAllMusics();
-  }, [refreshAllMusics]);
+  }, []);
+
+  useEffect(() => {
+    setFilteredMusics(allMusics);
+  }, [allMusics]);
 
   const handleSelectSong = (selectedSong: any) => {
     if (!selectedSong) return;

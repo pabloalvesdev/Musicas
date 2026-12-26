@@ -26,7 +26,7 @@ const TopBar = ({ setFilteredMusics }: Props) => {
     else setFilteredMusics(allMusics);
   };
   const shufflePlay = () => {
-    var data = allMusics;
+    var data = [...allMusics];
     var shuffledMusics = Utils.sortMusicList(data, "shuffle");
     setQueue(shuffledMusics);
     play(shuffledMusics[0]);

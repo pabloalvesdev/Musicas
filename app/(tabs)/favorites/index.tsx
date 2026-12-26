@@ -73,7 +73,11 @@ function Favorites() {
             title: "Playlists",
             right: (
               <TouchableOpacity onPress={openModal}>
-                <Ionicons name="add" size={customTheme.iconSizes.md} />
+                <Ionicons
+                  name="add"
+                  color={customTheme.colors.textPrimary}
+                  size={customTheme.iconSizes.md}
+                />
               </TouchableOpacity>
             ),
           }}
